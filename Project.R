@@ -219,3 +219,31 @@ dim(train_data)
 dim(test_data)
 prop.table(table(y_train))
 prop.table(table(y_test))
+# ==============================================================================
+# PHASE 5: DATA PREPROCESSING
+# ==============================================================================
+# Convert categorical variables into dummy variables
+dummy_model <- dummyVars(
+  ~ .,
+  data = x_train_raw,
+  fullRank = TRUE
+)
+x_train <- predict(dummy_model, newdata = x_train_raw)
+x_test <- predict(dummy_model, newdata = x_test_raw)
+# Remove predictors with near-zero variance
+nzv <- nearZeroVar(x_train)
+if (length(nzv) > 0) {
+  x_train <- x_train[, -nzv, drop = FALSE]
+  x_test <- x_test[, -nzv, drop = FALSE]
+}
+# Standardise predictors using training data
+scaler <- preProcess(
+  x_train,
+  method = c("center", "scale")
+)
+x_train_scaled <- predict(scaler, x_train)
+x_test_scaled <- predict(scaler, x_test)
+# Check the processed datasets
+dim(x_train)
+dim(x_test)
+summary(x_train_scaled[, 1:min(5, ncol(x_train_scaled))])

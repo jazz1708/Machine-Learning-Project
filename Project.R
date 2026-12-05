@@ -195,3 +195,27 @@ churn_percentage <- churn_clean %>%
   )
 print(churn_percentage)
 cat("Exploratory data analysis completed!\n")
+# ==============================================================================
+# PHASE 4: TRAINING AND TESTING DATA SPLIT
+# ==============================================================================
+library(caret)
+set.seed(123)
+# Split the data while maintaining the churn proportions
+train_index <- createDataPartition(
+  churn_clean$Churn,
+  p = 0.80,
+  list = FALSE
+)
+# Create training and testing datasets
+train_data <- churn_clean[train_index, ]
+test_data <- churn_clean[-train_index, ]
+# Separate predictors and target variable
+x_train_raw <- train_data %>% select(-Churn)
+x_test_raw <- test_data %>% select(-Churn)
+y_train <- train_data$Churn
+y_test <- test_data$Churn
+# Check dataset sizes and churn distribution
+dim(train_data)
+dim(test_data)
+prop.table(table(y_train))
+prop.table(table(y_test))

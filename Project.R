@@ -247,3 +247,28 @@ x_test_scaled <- predict(scaler, x_test)
 dim(x_train)
 dim(x_test)
 summary(x_train_scaled[, 1:min(5, ncol(x_train_scaled))])
+# ==============================================================================
+# PHASE 6: LOGISTIC REGRESSION MODEL
+# ==============================================================================
+# Set up five-fold cross-validation
+control <- trainControl(
+  method = "cv",
+  number = 5,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary,
+  savePredictions = "final"
+)
+set.seed(123)
+# Train the logistic regression model
+glm_model <- train(
+  x = x_train_scaled,
+  y = y_train,
+  method = "glm",
+  family = binomial(),
+  metric = "ROC",
+  trControl = control
+)
+# Display model results
+print(glm_model)
+# Save the trained model
+saveRDS(glm_model, "models/glm_model.rds")

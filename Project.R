@@ -196,7 +196,7 @@ churn_percentage <- churn_clean %>%
 print(churn_percentage)
 cat("Exploratory data analysis completed!\n")
 # ==============================================================================
-# PHASE 4: TRAINING AND TESTING DATA SPLIT
+# PHASE 6: TRAINING AND TESTING DATA SPLIT
 # ==============================================================================
 library(caret)
 set.seed(123)
@@ -220,7 +220,7 @@ dim(test_data)
 prop.table(table(y_train))
 prop.table(table(y_test))
 # ==============================================================================
-# PHASE 5: DATA PREPROCESSING
+# PHASE 7: DATA PREPROCESSING
 # ==============================================================================
 # Convert categorical variables into dummy variables
 dummy_model <- dummyVars(
@@ -248,7 +248,7 @@ dim(x_train)
 dim(x_test)
 summary(x_train_scaled[, 1:min(5, ncol(x_train_scaled))])
 # ==============================================================================
-# PHASE 6: LOGISTIC REGRESSION MODEL
+# PHASE 8: LOGISTIC REGRESSION MODEL
 # ==============================================================================
 # Set up five-fold cross-validation
 control <- trainControl(
@@ -272,3 +272,21 @@ glm_model <- train(
 print(glm_model)
 # Save the trained model
 saveRDS(glm_model, "models/glm_model.rds")
+# ==============================================================================
+# PHASE 9: RANDOM FOREST MODEL
+# ==============================================================================
+set.seed(123)
+# Train the Random Forest model
+rf_model <- train(
+  x = x_train,
+  y = y_train,
+  method = "rf",
+  metric = "ROC",
+  trControl = control,
+  tuneLength = 3,
+  ntree = 500
+)
+# Display model results
+print(rf_model)
+#Save the trained model
+saveRDS(rf_model, "models/rf_model.rds")

@@ -290,3 +290,137 @@ rf_model <- train(
 print(rf_model)
 #Save the trained model
 saveRDS(rf_model, "models/rf_model.rds")
+# ==============================================================================
+# PHASE 10:XGBoost
+# ==============================================================================
+library(xgboost)
+library(pROC)
+library(caret)
+# Convert predictors into numerical matrices
+x_train_matrix <- as.matrix(x_train)
+x_test_matrix <- as.matrix(x_test)
+storage.mode(x_train_matrix) <- "double"
+storage.mode(x_test_matrix) <- "double"
+# Convert churn labels into binary values
+y_train_binary <- ifelse(y_train == "Yes", 1, 0)
+# Create five cross-validation folds
+set.seed(123)
+folds <- createFolds(
+  y_train,
+  k = 5,
+  list = TRUE
+)
+# Define tuning parameters
+xgb_grid <- expand.grid(
+  nrounds = c(100, 200),
+  max_depth = c(3, 5),
+  eta = c(0.05, 0.1)
+)
+# Store cross-validation results
+xgb_cv_results <- data.frame()
+# Test each parameter combination
+for (i in 1:nrow(xgb_grid)) {
+  
+  fold_auc <- numeric(5)
+  
+  for (j in 1:5) {
+    
+    # Separate training and validation observations
+    valid_index <- folds[[j]]
+    train_index <- setdiff(seq_len(nrow(x_train_matrix)), valid_index)
+    
+    # Create XGBoost data objects
+    dtrain <- xgb.DMatrix(
+      data = x_train_matrix[train_index, , drop = FALSE],
+      label = y_train_binary[train_index]
+    )
+    
+    dvalid <- xgb.DMatrix(
+      data = x_train_matrix[valid_index, , drop = FALSE],
+      label = y_train_binary[valid_index]
+    )
+    
+    # Set model parameters
+    params <- list(
+      objective = "binary:logistic",
+      eval_metric = "auc",
+      eta = xgb_grid$eta[i],
+      max_depth = xgb_grid$max_depth[i],
+      gamma = 0,
+      colsample_bytree = 0.8,
+      min_child_weight = 1,
+      subsample = 0.8,
+      nthread = 2
+    )
+    
+    # Train the model
+    fold_model <- xgb.train(
+      params = params,
+      data = dtrain,
+      nrounds = xgb_grid$nrounds[i],
+      verbose = 0
+    )
+# Predict validation probabilities
+    fold_prob <- predict(fold_model, dvalid)
+# Calculate validation ROC
+    fold_roc <- roc(
+      response = y_train[valid_index],
+      predictor = fold_prob,
+      levels = c("No", "Yes"),
+      direction = "<",
+      quiet = TRUE
+    )
+  
+    fold_auc[j] <- as.numeric(auc(fold_roc))
+  }
+# Store average cross-validation ROC
+  xgb_cv_results <- rbind(
+    xgb_cv_results,
+    data.frame(
+      xgb_grid[i, ],
+      Mean_ROC = mean(fold_auc)
+    )
+  )
+}
+# Display tuning results
+print(xgb_cv_results)
+# Select the best parameter combination
+best_xgb <- xgb_cv_results[
+  which.max(xgb_cv_results$Mean_ROC),
+]
+print(best_xgb)
+# Train final XGBoost model using all training data
+dtrain_full <- xgb.DMatrix(
+  data = x_train_matrix,
+  label = y_train_binary
+)
+best_params <- list(
+  objective = "binary:logistic",
+  eval_metric = "auc",
+  eta = best_xgb$eta,
+  max_depth = best_xgb$max_depth,
+  gamma = 0,
+  colsample_bytree = 0.8,
+  min_child_weight = 1,
+  subsample = 0.8,
+  nthread = 2
+)
+set.seed(123)
+xgb_model <- xgb.train(
+  params = best_params,
+  data = dtrain_full,
+  nrounds = best_xgb$nrounds,
+  verbose = 0
+)
+# Display and save the trained model
+print(xgb_model)
+saveRDS(
+  xgb_model,
+  "models/xgb_model.rds"
+)
+# Save cross-validation results
+write.csv(
+  xgb_cv_results,
+  "results/xgb_cv_results.csv",
+  row.names = FALSE
+)

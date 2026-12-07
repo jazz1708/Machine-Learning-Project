@@ -424,3 +424,62 @@ write.csv(
   "results/xgb_cv_results.csv",
   row.names = FALSE
 )
+# ==============================================================================
+# PHASE 11: DEEP LEARNING MODEL
+# ==============================================================================
+# Install keras3 if it is not already installed
+if (!requireNamespace("keras3", quietly = TRUE)) {
+  install.packages("keras3")
+}
+library(keras3)
+# If TensorFlow is not installed, run this once:
+# keras3::install_keras(backend = "tensorflow")
+# Convert churn labels into binary values
+y_train_nn <- ifelse(y_train == "Yes", 1, 0)
+# Set random seed
+set.seed(123)
+# Create the neural network
+nn_model <- keras_model_sequential() |>
+  layer_dense(
+    units = 64,
+    activation = "relu",
+    input_shape = ncol(x_train_scaled)
+  ) |>
+  layer_dropout(rate = 0.3) |>
+  layer_dense(
+    units = 32,
+    activation = "relu"
+  ) |>
+  layer_dropout(rate = 0.2) |>
+  layer_dense(
+    units = 1,
+    activation = "sigmoid"
+  )
+# Configure the model
+nn_model |> compile(
+  optimizer = optimizer_adam(learning_rate = 0.001),
+  loss = "binary_crossentropy",
+  metrics = c("accuracy")
+)
+# Stop training when validation performance stops improving
+early_stop <- callback_early_stopping(
+  monitor = "val_loss",
+  patience = 10,
+  restore_best_weights = TRUE
+)
+# Train the neural network
+nn_history <- nn_model |> fit(
+  x = x_train_scaled,
+  y = y_train_nn,
+  epochs = 100,
+  batch_size = 32,
+  validation_split = 0.2,
+  callbacks = list(early_stop),
+  verbose = 1
+)
+# Display training history
+plot(nn_history)
+plot(nn_history) +
+  coord_cartesian(xlim = c(1, 28))
+# Save the trained model
+save_model(nn_model, "models/neural_network.keras")

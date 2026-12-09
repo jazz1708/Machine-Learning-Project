@@ -483,3 +483,80 @@ plot(nn_history) +
   coord_cartesian(xlim = c(1, 28))
 # Save the trained model
 save_model(nn_model, "models/neural_network.keras")
+# ==============================================================================
+# PHASE 12: MODEL EVALUATION ON TEST DATA
+# ==============================================================================
+library(caret)
+library(pROC)
+# Generate churn probabilities from each model
+glm_prob <- predict(
+  glm_model, x_test_scaled, type = "prob"
+)[, "Yes"]
+rf_prob <- predict(
+  rf_model, x_test, type = "prob"
+)[, "Yes"]
+dtest <- xgb.DMatrix(data = x_test_matrix)
+xgb_prob <- predict(xgb_model, dtest)
+nn_prob <- as.numeric(
+  predict(nn_model, x_test_scaled, verbose = 0)
+)
+# Store all model probabilities
+model_probabilities <- list(
+  GLM = glm_prob,
+  Random_Forest = rf_prob,
+  XGBoost = xgb_prob,
+  Neural_Network = nn_prob
+)
+# Convert probabilities into Yes/No predictions
+# A probability of 0.5 or higher is classified as churn
+model_predictions <- lapply(model_probabilities, function(prob) {
+  factor(
+    ifelse(prob >= 0.5, "Yes", "No"),
+    levels = levels(y_test)
+  )
+})
+# Calculate confusion matrices
+confusion_matrices <- lapply(model_predictions, function(pred) {
+  confusionMatrix(
+    data = pred,
+    reference = y_test,
+    positive = "Yes"
+  )
+})
+# Calculate ROC curves
+roc_curves <- lapply(model_probabilities, function(prob) {
+  roc(
+    response = y_test,
+    predictor = prob,
+    levels = c("No", "Yes"),
+    direction = "<",
+    quiet = TRUE
+  )
+})
+# Compare model performance
+model_results <- data.frame(
+  Model = names(model_probabilities),
+  Accuracy = sapply(confusion_matrices, function(x)
+    x$overall["Accuracy"]),
+  Sensitivity = sapply(confusion_matrices, function(x)
+    x$byClass["Sensitivity"]),
+  Specificity = sapply(confusion_matrices, function(x)
+    x$byClass["Specificity"]),
+  Precision = sapply(confusion_matrices, function(x)
+    x$byClass["Pos Pred Value"]),
+  AUC = sapply(roc_curves, function(x)
+    as.numeric(auc(x)))
+)
+# Calculate F1-score
+model_results$F1_Score <- with(
+  model_results,
+  2 * Precision * Sensitivity /
+    (Precision + Sensitivity)
+)
+print(model_results)
+# Save comparison results
+write.csv(
+  model_results,
+  "results/model_comparison.csv",
+  row.names = FALSE
+)

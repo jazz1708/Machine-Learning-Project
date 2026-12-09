@@ -560,3 +560,42 @@ write.csv(
   "results/model_comparison.csv",
   row.names = FALSE
 )
+# ==============================================================================
+# PHASE 13: ROC CURVE COMPARISON
+# ==============================================================================
+library(ggplot2)
+library(pROC)
+# Add AUC values to the model names
+roc_names <- paste0(
+  names(roc_curves),
+  " (AUC = ",
+  round(sapply(roc_curves, function(x)
+    as.numeric(auc(x))), 3),
+  ")"
+)
+names(roc_curves) <- roc_names
+# Create ROC curve plot
+roc_plot <- ggroc(
+  roc_curves,
+  legacy.axes = TRUE
+) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "ROC Curve Comparison",
+    x = "False Positive Rate",
+    y = "True Positive Rate",
+    colour = "Models"
+  ) +
+  theme_minimal()
+print(roc_plot)
+# Save ROC plot
+ggsave(
+  "plots/roc_curve_comparison.png",
+  plot = roc_plot,
+  width = 8,
+  height = 6
+)

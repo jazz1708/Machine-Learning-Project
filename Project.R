@@ -599,3 +599,43 @@ ggsave(
   width = 8,
   height = 6
 )
+# ==============================================================================
+# PHASE 14: CONFUSION MATRIX COMPARISON
+# ==============================================================================
+library(ggplot2)
+# Combine confusion matrices into one dataset
+confusion_data <- do.call(
+  rbind,
+  lapply(names(confusion_matrices), function(model_name) {
+    
+    temp <- as.data.frame(
+      confusion_matrices[[model_name]]$table
+    )
+    
+    temp$Model <- model_name
+    temp
+  })
+)
+# Plot all four confusion matrices
+confusion_plot <- ggplot(
+  confusion_data,
+  aes(x = Reference, y = Prediction, fill = Freq)
+) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = Freq), size = 5) +
+  facet_wrap(~ Model) +
+  labs(
+    title = "Confusion Matrices for All Models",
+    x = "Actual Class",
+    y = "Predicted Class",
+    fill = "Count"
+  ) +
+  theme_minimal()
+print(confusion_plot)
+# Save confusion matrix plot
+ggsave(
+  "plots/confusion_matrices.png",
+  plot = confusion_plot,
+  width = 10,
+  height = 7
+)

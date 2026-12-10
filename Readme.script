@@ -1,0 +1,77 @@
+Telco Customer Churn Prediction Using Machine Learning
+Author: Jasamrit Kaur
+1. Project Overview
+This project uses machine learning techniques to predict customer churn in the telecommunications industry. 
+The aim is to identify customers who are likely to leave a telecommunications provider and compare the predictive performance of different classification models.
+
+2. Dataset
+The project uses the Telco Customer Churn dataset obtained from Kaggle.
+The original dataset contains 7,043 customer observations. After data cleaning and removing missing values, 7,032 observations and 19 predictors remained.
+The target variable is Churn, which indicates whether a customer has left the company (Yes or No).
+
+3. Project Structure
+The project contains the following folders:
+- `data/` – Original dataset.
+- `plots/` – Data analysis and model visualisations.
+- `models/` – Saved trained models.
+- `results/` – Model evaluation results and feature importance outputs.
+
+4. Methodology
+The project includes the following stages:
+1. Data loading and cleaning.
+2. Exploratory Data Analysis (EDA).
+3. Training and testing data split (80:20).
+4. Data preprocessing, including dummy variable encoding and standardisation.
+5. Development of four machine learning models:
+   - Logistic Regression (GLM)
+   - Random Forest
+   - XGBoost
+   - Neural Network
+6. Model evaluation and comparison.
+7. ROC curve and confusion matrix visualisation.
+8. Feature importance analysis.
+Five-fold cross-validation was used for model training and XGBoost hyperparameter tuning. Early stopping was applied to the neural network.
+
+5. Model Performance
+The models were evaluated on the test dataset using accuracy and Area Under the ROC Curve (AUC).
+| Model                     | Accuracy | AUC    |
+| Logistic Regression (GLM) | 79.36%   | 0.8278 |
+| Random Forest             | 77.44%   | 0.8177 |
+| XGBoost.                  | 79.22%   | 0.8313 |
+| Neural Network            | 79.36%   | 0.8200 |
+XGBoost achieved the highest AUC, indicating the strongest overall ability to distinguish between customers who churn and those who remain.
+Logistic Regression and the Neural Network achieved the highest accuracy.
+
+6. Evaluation Metrics
+The following metrics were used to evaluate model performance:
+- Accuracy
+- Sensitivity
+- Specificity
+- Precision
+- F1-score
+- AUC
+ROC curves and confusion matrices were also used to compare the models.
+
+7. Technologies and Packages
+The project was developed using R and the following packages:
+- `tidyverse`
+- `caret`
+- `pROC`
+- `randomForest`
+- `xgboost`
+- `keras3`
+- `corrplot`
+- `gridExtra`
+
+8. How to Run the Project
+1. Clone or download the GitHub repository.
+2. Open the project in RStudio.
+3. Ensure the required R packages are installed.
+4. Place the Kaggle dataset CSV file in the `data/` folder.
+5. Open the main R script and run it from beginning to end.
+6. Ensure Keras 3 and TensorFlow are installed for the Neural Network section.
+
+9. Conclusion
+This project demonstrates the application of different machine learning techniques to customer churn prediction.
+Although Logistic Regression and the Neural Network achieved the highest accuracy, XGBoost obtained the highest AUC. 
+Comparing multiple evaluation metrics provides a broader understanding of model performance and their potential usefulness for identifying customers at risk of leaving.

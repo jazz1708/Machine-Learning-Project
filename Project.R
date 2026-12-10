@@ -639,3 +639,71 @@ ggsave(
   width = 10,
   height = 7
 )
+# ==============================================================================
+# PHASE 15: FEATURE IMPORTANCE
+# ==============================================================================
+library(ggplot2)
+# Random Forest feature importance
+rf_importance <- varImp(rf_model, scale = FALSE)
+rf_importance_df <- data.frame(
+  Feature = rownames(rf_importance$importance),
+  Importance = rf_importance$importance$Overall
+)
+# Sort features by importance
+rf_importance_df <- rf_importance_df[
+  order(rf_importance_df$Importance, decreasing = TRUE),
+]
+# Display the top 15 features
+rf_top15 <- head(rf_importance_df, 15)
+# Plot Random Forest importance
+rf_importance_plot <- ggplot(
+  rf_top15,
+  aes(
+    x = reorder(Feature, Importance),
+    y = Importance
+  )
+) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Random Forest Feature Importance",
+    x = "Features",
+    y = "Importance"
+  ) +
+  theme_minimal()
+print(rf_importance_plot)
+# Save Random Forest results
+write.csv(
+  rf_importance_df,
+  "results/random_forest_importance.csv",
+  row.names = FALSE
+)
+ggsave(
+  "plots/random_forest_importance.png",
+  plot = rf_importance_plot,
+  width = 8,
+  height = 6
+)
+# XGBoost feature importance
+xgb_importance <- xgb.importance(
+  feature_names = colnames(x_train_matrix),
+  model = xgb_model
+)
+print(xgb_importance)
+# Save XGBoost importance
+write.csv(
+  xgb_importance,
+  "results/xgboost_importance.csv",
+  row.names = FALSE
+)
+# Plot XGBoost feature importance
+png(
+  "plots/xgboost_importance.png",
+  width = 1000,
+  height = 700
+)
+xgb.plot.importance(
+  importance_matrix = xgb_importance,
+  top_n = 15
+)
+dev.off()

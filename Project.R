@@ -707,3 +707,54 @@ xgb.plot.importance(
   top_n = 15
 )
 dev.off()
+# ==============================================================================
+# PHASE 16: FINAL MODEL COMPARISON
+# ==============================================================================
+library(ggplot2)
+# Prepare results for plotting
+performance_data <- rbind(
+  data.frame(
+    Model = model_results$Model,
+    Metric = "Accuracy",
+    Score = model_results$Accuracy
+  ),
+  data.frame(
+    Model = model_results$Model,
+    Metric = "AUC",
+    Score = model_results$AUC
+  )
+)
+# Create comparison chart
+performance_plot <- ggplot(
+  performance_data,
+  aes(x = Model, y = Score, fill = Metric)
+) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Classification Model Performance Comparison",
+    x = "Models",
+    y = "Score",
+    fill = "Metric"
+  ) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme_minimal()
+print(performance_plot)
+# Save final comparison chart
+ggsave(
+  "plots/final_model_comparison.png",
+  plot = performance_plot,
+  width = 9,
+  height = 6
+)
+# Save all final evaluation results
+saveRDS(
+  list(
+    model_results = model_results,
+    confusion_matrices = confusion_matrices,
+    roc_curves = roc_curves,
+    model_probabilities = model_probabilities,
+    model_predictions = model_predictions
+  ),
+  "results/final_model_evaluation.rds"
+)
+print("Final model evaluation completed successfully.")
